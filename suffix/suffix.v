@@ -62,11 +62,11 @@ Proof.
 Qed.
     
 
-
-    
-
-
-
-    
-
-
+Theorem suffix'_sffuix_equiv : forall {A:Type} (l1:list A) l2,
+    suffix l1 l2 <-> suffix' A l1 l2.
+Proof.
+  intros A l1 l2. split.
+  - apply suffix_to_suffix'.
+  - intro H. unfold suffix' in H. destruct H as [l H]. 
+    eapply suffix'_to_suffix. apply H.
+Qed.
