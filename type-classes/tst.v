@@ -1,5 +1,7 @@
 Require Import String.
 Require Import Arith.
+Require Import Lists.List.
+
 Open Scope string_scope.
 
 Class Show A : Type := 
@@ -108,3 +110,91 @@ Instance eqB2B : Eq (bool -> bool) :=
   }.
 
 Compute (eqb (fun b => (negb (negb b))) (fun b => b)).
+
+Instance showPair {A B: Type} `{Show A} `{Show B} : Show (A * B) :=
+  {
+    show := fun '(a,b) => "(" ++ show a ++ "," ++ show b ++ ")"
+  }.
+
+Compute (show (Red,false)).
+
+Instance eqPair {A B: Type} `{Eq A} `{Eq B} : Eq (A * B) :=
+  {
+    eqb :=
+      fun '(a1,b1) => fun '(a2,b2) =>
+                     andb (eqb a1 a2) (eqb b1 b2)
+  }.
+
+Compute (eqb (true, 3) (false, 3)).
+
+Fixpoint showListAux {A:Type} (l:list A) (f: A -> string) : string :=
+  match l with
+  | nil => ""
+  | a::nil => f a
+  | a::l' => 
+    (f a) ++ "," ++ showListAux l' f
+  end.
+
+Instance showList {A:Type} `{Show A} : Show (list A) :=
+  {
+    show l := "[" ++ (showListAux  l show) ++ "]"
+  }.
+
+Compute (show (1::2::nil)).
+
+Fixpoint eqListAux {A:Type} (f: A -> A -> bool) (l1 l2: list A) := 
+  match l1, l2 with 
+  | nil, nil => true
+  | (a1::l1'), (a2::l2') =>
+    andb (f a1 a2) (eqListAux f l1' l2')
+  | _, _ => false
+  end.
+
+Instance eqList {A:Type} `{Eq A} : Eq (list A) :=
+  {
+    eqb l1 l2 := eqListAux eqb l1 l2
+  }.
+
+Compute (eqb (1::nil) (1::2::nil)).
+
+Instance showOption {A:Type} `{Show A} : Show (option A) :=
+  {
+    show v :=
+      match v with
+      | None => "None"
+      | Some v' => "Some(" ++ show v' ++ ")"
+      end
+  }.
+
+Compute (show (Some 1)).
+
+Instance eqOption {A:Type} `{Eq A} : Eq (option A) :=
+  {
+    eqb v1 v2 :=
+      match v1, v2 with
+      | None, None => true
+      | Some v1', Some v2' => eqb v1' v2'
+      | _, _ => false
+      end
+  }.
+
+Compute (eqb (Some 1) (Some 1)).
+Compute (eqb (Some 1) (Some 2)).
+
+Instance eqB2Any {A:Type} `{Eq A} : Eq (bool -> A) :=
+  {
+    eqb f1 f2 :=
+      andb (eqb (f1 true) (f2 true))
+           (eqb (f1 false) (f2 false))
+  }.
+
+Compute (eqb (fun (b1 b2:bool) => 
+                if b1 then 
+                  (if b2 then 1 else 0)
+                else
+                  0)
+             (fun (b1 b2:bool) =>
+                if b2 then
+                  (if b1 then 1 else 0)
+                else 
+                  0)).
