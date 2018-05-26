@@ -252,8 +252,25 @@ Instance listOrd {A:Type} `{Ord A} : Ord (list A) :=
     le l1 l2 := listOrdAux le l1 l2
   }.
 
+Definition max1 {A:Type} `{Ord A} (x y: A) :=
+  if le x y then y else x.
+
 Generalizable Variable A.
 
 Definition showOne1 `{Show A} (a : A) : string :=
   "The value is " ++ show a.
 
+Generalizable Variable  x y.
+
+Lemma commutative_property : `{x + y = y + x}.
+Proof. intros. rewrite Nat.add_comm. auto. Qed.
+
+Check commutative_property.
+
+Definition implicit_fun := `{x + y}.
+
+Compute (@implicit_fun 2 3).
+
+Definition implicit_fun1 := `(x + y).
+
+Compute (implicit_fun1 2 5).
