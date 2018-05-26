@@ -4,6 +4,8 @@ Require Import Lists.List.
 
 Open Scope string_scope.
 
+Module PlayGround.
+
 Class Show A : Type := 
   {
     show : A -> string
@@ -274,3 +276,86 @@ Compute (@implicit_fun 2 3).
 Definition implicit_fun1 := `(x + y).
 
 Compute (implicit_fun1 2 5).
+
+
+(** Exmaples of records **)
+Record Point :=
+  Build_point
+    {
+      px: nat;
+      py: nat;
+    }.
+
+Check (Build_point 2 3).
+
+Check {| px := 2; py := 3 |}.
+
+Definition r: Point := {| px := 3; py := 4 |}.
+
+Compute (r.(px) + r.(py)).
+
+Record LabeledPoint (A:Type) : Type :=
+  Build_labelpoint {
+      lpx : nat;
+      lpy : nat;
+      label : A
+    }.
+
+Check {| lpx := 3; lpy := 3; label := "hello" |}.
+
+Set Printing All.
+
+Print Show.
+Print showNat.
+Print show.
+
+Unset Printing All.
+
+Definition eg42 := show 42.
+
+Set Printing Implicit.
+
+Print eg42.
+
+Unset Printing Implicit.
+
+Print HintDb typeclass_instances.
+
+Set Typeclasses Debug.
+Check (show 42).
+
+Check (show (true, 42)).
+
+Unset Typeclasses Debug.
+
+Class EqDec (A: Type) {H: Eq A} :=
+  {
+    eqb_eq : forall x y, eqb x y = true <-> x = y
+  }.
+
+Instance eqdecNat : EqDec nat :=
+  {
+    eqb_eq := Nat.eqb_eq
+  }.
+
+Instance eqdecBool' : EqDec bool :=
+  {
+  }.
+Proof.
+  intros; destruct x; destruct y; simpl; unfold iff; auto.
+Qed.
+
+Instance eqdecBool'' : EqDec bool.
+Proof.
+  constructor.
+  intros; destruct x; destruct y; simpl; unfold iff; auto.
+Qed.
+
+Lemma eqb_fact `{EqDec A} : forall (x y z : A),
+  eqb x y = true -> eqb y z = true -> x = z.
+Proof.
+  intros.
+  rewrite eqb_eq in H1.
+  rewrite eqb_eq in H2.
+  congruence.
+Qed.
