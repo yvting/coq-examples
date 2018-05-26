@@ -198,3 +198,57 @@ Compute (eqb (fun (b1 b2:bool) =>
                   (if b1 then 1 else 0)
                 else 
                   0)).
+
+Class Ord A `{Eq A} : Type :=
+  {
+    le: A -> A -> bool
+  }.
+
+Instance natOrd : Ord nat :=
+  {
+    le := Nat.leb
+  }.
+
+Definition max {A:Type} `{Ord A} (x y:A) : A :=
+  if le x y then y else x.
+
+Instance pairOrd {A B:Type} `{Ord A} `{Ord B} : Ord (A * B) :=
+  {
+    le x y := 
+      match x, y with
+      | (a1,b1), (a2, b2) =>
+        andb (le a1 a2) (le b1 b2)
+      end
+  }.
+
+Instance optionOrd {A:Type} `{Ord A} : Ord (option A) :=
+  {
+    le a b := 
+      match a with
+      | None => true
+      | Some a' =>
+        match b with
+        | None => false
+        | Some b' => le a' b'
+        end
+      end
+      (* match a, b with *)
+      (* | None, _ => true *)
+      (* | Some a', None => false *)
+      (* | Some a', Some b' => le a b *)
+      (* end *)
+  }.
+
+Fixpoint listOrdAux {A:Type} (le: A -> A -> bool) (l1 l2: list A) : bool :=
+  match l1, l2 with
+  | nil, _ => true
+  | (x1::l1'), nil => false
+  | (x1::l1'),(x2::l2') =>
+    andb (le x1 x2) (listOrdAux le l1' l2')
+  end.
+
+Instance listOrd {A:Type} `{Ord A} : Ord (list A) :=
+  {
+    le l1 l2 := listOrdAux le l1 l2
+  }.
+
