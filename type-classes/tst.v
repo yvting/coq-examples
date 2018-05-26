@@ -252,3 +252,8 @@ Instance listOrd {A:Type} `{Ord A} : Ord (list A) :=
     le l1 l2 := listOrdAux le l1 l2
   }.
 
+Generalizable Variable A.
+
+Definition showOne1 `{Show A} (a : A) : string :=
+  "The value is " ++ show a.
+
