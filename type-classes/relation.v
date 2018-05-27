@@ -1,4 +1,5 @@
 Require Import Coq.Relations.Relation_Definitions.
+Require Import Coq.Arith.Arith String.
 
 Class Reflexive (A:Type) (R: relation A) :=
 {
@@ -28,8 +29,8 @@ Lemma trans3_pre : forall `{PreOrder A R},
     `{R x y -> R y z -> R z w -> R x w}.
 Proof. intros. eapply trans3; eassumption. Defined.
 
-
 From mathcomp.ssreflect Require Import ssreflect ssrbool.
+Require Import Setoid.
 
 Print decidable.
 
@@ -48,7 +49,16 @@ Class EqDec (A: Type) {H: Eq A} :=
     eqb_eq : forall x y, eqb x y = true <-> x = y
   }.
 
-Require Import Setoid.
+Instance natEq : Eq nat :=
+  {
+    eqb := Nat.eqb
+  }.
+  
+Instance natEqDec : EqDec nat :=
+  {
+    eqb_eq := Nat.eqb_eq
+  }.
+
 
 Instance EqDec_DEC {A} `{H: EqDec A} (x y:A) : Dec (x = y).
 Proof.
@@ -86,3 +96,46 @@ Proof.
   - left. auto.
   - right. intros PorQ. destruct PorQ; auto.
 Qed.
+
+Require Import Lists.List.
+
+
+Fixpoint All {T : Type} (P : T -> Prop) (l : list T) : Prop :=
+  match l with
+  | nil => True
+  | x :: l' => P x /\ All P l'
+  end.
+
+Instance Dec_all {T:Type} (P:T -> Prop) (l:list T) `{forall a, Dec (P a)} : Dec (All P l).
+Proof.
+  constructor. red. induction l; intros.
+  - simpl. left. auto.
+  - simpl. specialize (H a). destruct H. red in dec0. destruct dec0.
+    + destruct IHl. 
+      left. auto. 
+      right. intros H. destruct H as [H1 H2]. auto.
+    + destruct IHl.
+      right. intros H. destruct H as [H1 H2]. auto.
+      right. intros H. destruct H as [H1 H2]. auto.
+Qed.
+
+Notation "P '?'" :=
+  (match (@dec P _) with
+   | left _ => true
+   | right _ => false
+   end)
+  (at level 100).
+
+
+Open Scope string_scope.
+
+Definition silly_fun1 (x y z : nat) :=
+  if andb (beq_nat x y) (andb (beq_nat y z) (beq_nat x z))
+  then "all equal"
+  else "not all equal".
+
+Definition silly_fun2 (x y z : nat) :=
+  if (x = y /\ y = z /\ x = z)? 
+  then "all equal"
+  else "not all equal".
+    
