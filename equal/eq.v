@@ -11,3 +11,18 @@ Theorem id_rep:
 Proof.
   intros. eapply subst; eauto.
 Qed.
+
+Inductive Id' {X:Type} : X -> X -> Type :=
+| id_refl' : forall x, Id' x x.
+
+Theorem subst': forall (X:Type) (T:X -> Type) (x x': X) (eq:Id' x x'), Id' (T x) (T x').
+Proof.
+  intros X T x x' eq. inversion eq.
+  constructor.
+Qed.
+
+Theorem subst'': forall (X:Type) (P:X -> Prop) (x x': X) (eq:Id' x x'), P x -> P x'.
+Proof.
+  intros X T x x' eq. inversion eq.
+  auto.
+Qed.
