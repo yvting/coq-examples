@@ -16,7 +16,7 @@ Inductive typ: Type :=
 
 Inductive exp: Type :=
 | Var: var -> exp
-| Const: Z -> exp
+| Const: nat -> exp
 | Add: exp -> exp -> exp.
 
 Delimit Scope exp_scope with exp.
@@ -46,7 +46,7 @@ Inductive prog: Type :=
 (** ** The denotational semantics of the language *)
 
 (** The type of the denotations of the syntactic classes *)
-Definition Value: Type := Z.
+Definition Value: Type := nat.
 Definition State: Type := var -> Value -> Prop.
 Definition DeclTyp: Type := State -> Prop.
 Definition ExpTyp: Type := State -> Value -> Prop.
@@ -54,7 +54,7 @@ Definition ProgTyp: Type := Value -> Prop.
 
 (** The denotations *)
 
-Local Open Scope Z_scope.
+(* Local Open Scope Z_scope. *)
 
 Fixpoint denoteExp (e: exp) : ExpTyp :=
   match e with
@@ -100,4 +100,14 @@ Proof.
   apply S2. repeat eexists; eauto.
   simpl. reflexivity.
 Qed.
-  
+
+
+(** ** Safety property of programs *)
+Definition isEven (n:nat) : Prop := 
+  exists n', n = 2*n'.
+
+Definition safe (p:prog) : Prop :=
+  match p with
+  | Prog d e =>
+    forall s, denoteDecl d s -> exists v, denoteExp e s v /\ isEven v
+  end.
