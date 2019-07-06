@@ -6,6 +6,13 @@
 
 Require Import ZArith.
 
+(** ** Axiliary predicates *)
+Definition isEven (n:nat) : Prop := 
+  exists n', n = 2*n'.
+
+Definition isOdd (n:nat) : Prop :=
+  exists n', n = 2*n' + 1.
+
 
 (** ** Definition of a small language *)
 
@@ -46,17 +53,17 @@ Inductive prog: Type :=
 (** ** The denotational semantics of the language *)
 
 (** The type of the denotations of the syntactic classes *)
-Definition Value: Type := nat.
-Definition State: Type := var -> Value -> Prop.
-Definition DeclTyp: Type := State -> Prop.
-Definition ExpTyp: Type := State -> Value -> Prop.
-Definition ProgTyp: Type := Value -> Prop.
+Definition value: Type := nat.
+Definition state: Type := var -> value -> Prop.
+Definition declTyp: Type := state -> Prop.
+Definition expTyp: Type := state -> value -> Prop.
+Definition progTyp: Type := value -> Prop.
 
 (** The denotations *)
 
 (* Local Open Scope Z_scope. *)
 
-Fixpoint denoteExp (e: exp) : ExpTyp :=
+Fixpoint denoteExp (e: exp) : expTyp :=
   match e with
   | Var x => fun s v => s x v
   | Const n => fun s v => v = n
@@ -66,7 +73,7 @@ Fixpoint denoteExp (e: exp) : ExpTyp :=
                     /\ v = v1 + v2
   end.
 
-Fixpoint denoteDecl (d:decl) : DeclTyp :=
+Fixpoint denoteDecl (d:decl) : declTyp :=
   match d with
   | NoDecl => fun s => True
   | LetDecl x e d' =>
@@ -74,7 +81,7 @@ Fixpoint denoteDecl (d:decl) : DeclTyp :=
           /\ denoteDecl d' s
   end.
 
-Fixpoint denoteProg (p:prog) : ProgTyp :=
+Fixpoint denoteProg (p:prog) : progTyp :=
   match p with
   | Prog d e => 
     fun v => forall s, denoteDecl d s -> denoteExp e s v
@@ -103,11 +110,72 @@ Qed.
 
 
 (** ** Safety property of programs *)
-Definition isEven (n:nat) : Prop := 
-  exists n', n = 2*n'.
 
 Definition safe (p:prog) : Prop :=
   match p with
   | Prog d e =>
     forall s, denoteDecl d s -> exists v, denoteExp e s v /\ isEven v
   end.
+
+(** ** Type rules *)
+
+(** Denotation of types *)
+Definition denoteTyp (t:typ) : nat -> Prop :=
+  match t with
+  | Even => isEven
+  | Odd => isOdd
+  end.
+
+
+(** Typing judgements *)
+
+Definition addType (t1 t2:typ) : typ :=
+  match t1,t2 with
+  | Even,Even => Even
+  | Odd,Odd => Even
+  | _,_ => Odd
+  end.
+
+Definition env := var -> option typ.
+
+Definition emptyEnv: env := fun v => None.
+
+Definition updateEnv (x:var) (t:typ) (env:env) :=
+  fun y => if beq_nat x y 
+         then Some t
+         else env y.
+
+Inductive typingExp: env -> exp -> typ -> Prop :=
+| typingConstEven: forall n env, isEven n -> typingExp env (Const n) Even
+| typingConstOdd: forall n env, isOdd n -> typingExp env (Const n) Odd
+| typingVar: forall env t x, (env x) = Some t -> typingExp env (Var x) t
+| typingAdd: forall env e1 e2 t1 t2,
+       typingExp env e1 t1
+    -> typingExp env e2 t2
+    -> typingExp env (Add e1 e2) (addType t1 t2).
+
+
+Inductive typingDecl: env -> decl -> exp -> typ -> Prop :=
+| typingDeclNon: forall env e t,
+       typingExp env e t
+    -> typingDecl env NoDecl e t
+| typingDeclLet: forall env e1 t1 x e2 t2 d env',
+       typingExp env e1 t1
+    -> env' = updateEnv x t1 env
+    -> typingDecl env' d e2 t2
+    -> typingDecl env (LetDecl x e1 d) e2 t2.
+
+Inductive typingProg: prog -> typ -> Prop :=
+| TypingProg: forall d e t, 
+       typingDecl emptyEnv d e t 
+    -> typingProg (Prog d e) t.
+
+(** Safety based on syntactic typing rules *)
+Definition syn_safe (p: prog) : Prop :=
+  typingProg p Even.
+
+(** ** The soundness of syntactic safety *)
+
+Theorem syn_safe_sound: forall p,
+    syn_safe p -> safe p.
+Abort.
