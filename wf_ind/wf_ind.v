@@ -45,9 +45,6 @@ Variable A : Type.
 Variable a b: A.
 Hypothesis ab_neq: a <> b.
 
-Lemma distinct_head_tail_list_neq_aux: forall l, 
-  a :: l <> l ++ [b].
-
 Lemma distinct_head_tail_list_neq: forall l,
   a :: l <> l ++ [b].
 Proof.
