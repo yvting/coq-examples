@@ -90,3 +90,75 @@ Definition silly_fun2 (x y z : nat) :=
 
 Compute (silly_fun2 1 1 1).
 Compute (silly_fun2 1 1 2).
+
+(** ** Debug *)
+
+Set Typeclasses Debug.
+
+Definition foo x := if eqb x x then "Of course" else "Impossible".
+
+Fail Check (foo true).
+
+Class Show (A:Type) :=
+{
+  show: A -> string;
+}.
+
+Fixpoint string_of_nat_aux (time n : nat) (acc : string) : string :=
+  let d := match n mod 10 with
+           | 0 => "0" | 1 => "1" | 2 => "2" | 3 => "3" | 4 => "4" | 5 => "5"
+           | 6 => "6" | 7 => "7" | 8 => "8" | _ => "9"
+           end in
+  let acc' := d ++ acc in
+  match time with
+    | 0 => acc'
+    | S time' =>
+      match n / 10 with
+        | 0 => acc'
+        | n' => string_of_nat_aux time' n' acc'
+      end
+  end.
+Definition string_of_nat (n : nat) : string :=
+  string_of_nat_aux n n "".
+Instance showNat : Show nat :=
+  {
+    show := string_of_nat
+  }.
+
+Inductive baz := Baz : nat -> baz.
+Instance baz1 : Show baz :=
+  {
+    show b :=
+      match b with
+        Baz n => "Baz: " ++ show n
+      end
+  }.
+Instance baz2 : Show baz :=
+  {
+    show b :=
+      match b with
+        Baz n => "[" ++ show n ++ " is a Baz]"
+      end
+  }.
+
+Existing Instance baz1.
+
+Compute (show (Baz 42)).
+
+Remove Hints baz1 baz2: typeclass_instances.
+
+Instance baz3 : Show baz | 2 :=
+  {
+    show b :=
+      match b with
+        Baz n => "Use me first! " ++ show n
+      end
+  }.
+Instance baz4 : Show baz | 3 :=
+  {
+    show b :=
+      match b with
+        Baz n => "Use me second! " ++ show n
+      end
+  }.
+Compute (show (Baz 42)).
