@@ -17,9 +17,9 @@ Goal well_founded order.
   red. induction a; constructor; intros. inversion H.
   revert a0 IHa y H. induction a using (well_founded_induction WF). intros.
   inversion H0; subst. pose proof H _ H3 _ IHa. constructor. auto.
-  revert t1 H0 H3. induction IHa. intros. specialize (H1 _ H3).
+  clear H0. revert t1 H3. induction IHa. intros. 
   constructor. intros.
-  inversion H4; subst.
-  pose proof H _ H7 _ (H0 _ H3). constructor. auto.
-  apply H1; auto.
+  inversion H2; subst.
+  pose proof H _ H6 _ (H0 _ H3). constructor. auto.
+  eapply H1; eauto.
 Qed.
